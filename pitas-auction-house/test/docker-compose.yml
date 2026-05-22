@@ -1,0 +1,24 @@
+services:
+  # This makes it possible to build test with a hostname instead of an IP
+  # See https://github.com/mageddo/dns-proxy-server/tree/master
+  dps:
+    image: defreitas/dns-proxy-server:3.25.11-snapshot
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /etc/resolv.conf:/etc/resolv.conf
+    hostname: dns.mageddo
+    networks:
+      dns:
+  pitas-auction-house:
+    build:
+     context: ../
+     dockerfile: Dockerfile-local
+    ports: #Just needed when testing from outside
+      - "8090:8090"
+    hostname: pitas-auction-house
+    networks:
+      pitas-network:
+
+networks:
+  dns:
+  pitas-network:

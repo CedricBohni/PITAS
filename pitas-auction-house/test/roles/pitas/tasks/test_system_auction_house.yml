@@ -1,0 +1,88 @@
+---
+
+#TODO: Make this a loop
+# Do this first so there is only
+- name: Launch auction - shortlived
+  # postman-id: 3998043-0568e6ae-9c90-4ece-937c-d644e74ae0f2
+  ansible.builtin.uri:
+    url: "http://{{ pitas_auction_house_hostname }}:{{ pitas_auction_house_port }}/auctions/"
+    return_content: true
+    method: POST
+    status_code: 201
+    body: "{{ lookup('ansible.builtin.file', 'requests/pitas_launch_auction_shortlived.json') }}"
+    body_format: json
+    headers:
+      Content-Type: application/json
+  register: this
+  failed_when: this is failed
+
+- name: Launch auction
+  # postman-id: 3998043-0568e6ae-9c90-4ece-937c-d644e74ae0f2
+  ansible.builtin.uri:
+    url: "http://{{ pitas_auction_house_hostname }}:{{ pitas_auction_house_port }}/auctions/"
+    return_content: true
+    method: POST
+    status_code: 201
+    body: "{{ lookup('ansible.builtin.file', 'requests/pitas_launch_auction.json') }}"
+    body_format: json
+    headers:
+      Content-Type: application/json
+  register: this
+  failed_when: this is failed
+
+- name: Retrieve open auctions
+  # postman-id: 3998043-1e433031-2de5-4fe1-a9b7-c87a71dec305
+  ansible.builtin.uri:
+    url: "http://{{ pitas_auction_house_hostname }}:{{ pitas_auction_house_port }}/auctions/"
+    return_content: true
+  register: this
+
+- name: Assert "Retrieve open auctions"
+  ansible.builtin.assert:
+    that:
+      # json is a list, hence json.0 
+      - this.json.0.auctionId | int > 0
+    success_msg: "Found running auctions: {{ this.json.0.auctionId }}."
+- name: Full response
+  ansible.builtin.debug:
+    var: this.json.0
+    verbosity: 1
+
+- name: Retrieve specific auction
+  # postman-id: 3998043-1e433031-2de5-4fe1-a9b7-c87a71dec305
+  ansible.builtin.uri:
+    # Launching auctions does not return content, hence magic number
+    url: "http://{{ pitas_auction_house_hostname }}:{{ pitas_auction_house_port }}/auctions/1"
+    return_content: true
+  register: this
+- name: Retrieve specific auction - response
+  ansible.builtin.debug:
+    var: this.json
+    verbosity: 1
+
+- name: Assert "Retrieve CLOSED auction"
+  ansible.builtin.assert:
+    that:
+      # This return just a single auction hence no list.
+      - this.json.auctionId | int == 1
+      - this.json.status == "CLOSED"
+    success_msg: "Auction with {{ this.json.auctionId }} is {{ this.json.status }}."
+    fail_msg: "Auction with ID 1 is not CLOSED. Retry with pitas_environment_recreate: always"
+
+- name: Event - worker added
+  # postman-id: 3998043-9ee14641-dffa-479d-be49-a052b89828ce
+  ansible.builtin.uri:
+    url: "http://{{ pitas_auction_house_hostname }}:{{ pitas_auction_house_port }}/workers/jobType1/test-worker-1"
+    method: POST
+    status_code: 204
+  register: this
+  failed_when: this is failed
+
+- name: Event - worker removed
+  # postman-id: 3998043-9ee14641-dffa-479d-be49-a052b89828ce
+  ansible.builtin.uri:
+    url: "http://{{ pitas_auction_house_hostname }}:{{ pitas_auction_house_port }}/workers/test-worker-1"
+    method: DELETE
+    status_code: 204
+  register: this
+  failed_when: this is failed

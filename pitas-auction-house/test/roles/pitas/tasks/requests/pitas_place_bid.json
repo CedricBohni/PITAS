@@ -1,0 +1,5 @@
+{
+    "bidderName" : "group1",
+    "bidderAuctionHouseUri" : "http://example.org",
+    "bidderJobListUri" : "http://example.org"
+}

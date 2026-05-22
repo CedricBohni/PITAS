@@ -1,0 +1,20 @@
+---
+- name: Run pitas-auction-house system tests
+  hosts: localhost
+  gather_facts: true
+  roles:
+    - role: pitas
+      vars:
+        pitas_auction_house_hostname: pitas-auction-house
+        pitas_auction_house_port: 8090
+        # pitas_environment_recreate: never
+
+- name: Bring down test environment
+  hosts: bootstrap_test_environment
+  gather_facts: false
+
+  tasks:
+    - name: Docker compose down
+      ansible.builtin.include_role:
+        name: pitas
+        tasks_from: test_environment_cleanup.yml

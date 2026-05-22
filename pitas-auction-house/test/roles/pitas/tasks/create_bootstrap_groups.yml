@@ -1,0 +1,9 @@
+---
+
+- name: create bootstrap group
+  # If this is used on multiple host, some of them might be already running 
+  ansible.builtin.add_host:
+    hostname: "{{ item }}"
+    groups: bootstrap_test_environment
+  loop: "{{ ansible_play_hosts | flatten(levels=1) }}"
+  when: hostvars[item].pitas_has_need_environment

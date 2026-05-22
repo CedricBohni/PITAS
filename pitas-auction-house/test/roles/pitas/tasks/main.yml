@@ -1,0 +1,9 @@
+---
+- name: Handle test environment bootstrap
+  ansible.builtin.import_tasks: create_bootstrap_groups.yml
+
+- name: Start the required environments for pitas-auction-house
+  ansible.builtin.import_tasks: test_environment_auction_house.yml
+
+- name: Start test
+  ansible.builtin.import_tasks: test_system_auction_house.yml

@@ -1,0 +1,109 @@
+# This workflow will build a package using Maven and then publish it to GitHub packages when a release is created
+# For more information see: https://github.com/actions/setup-java/blob/main/docs/advanced-usage.md#apache-maven-with-a-settings-path
+
+name: Build and Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+    - uses: actions/checkout@v3
+    - name: Set up JDK
+      uses: actions/setup-java@v3
+      with:
+        java-version: '21'
+        distribution: 'adopt'
+
+    
+    - run: mkdir ./target
+
+    - name: Build Pitas-Jobs with Maven
+      run: mvn -f pitas-jobs/pom.xml --batch-mode --update-snapshots verify -DskipTests
+    - run: cp ./pitas-jobs/target/pitas-jobs-0.0.1.jar ./target
+
+    - name: Build Pitas-Worker-Pool with Maven
+      run: mvn -f pitas-worker-pool/pom.xml --batch-mode --update-snapshots verify -DskipTests
+    - run: cp ./pitas-worker-pool/target/pitas-worker-pool-0.0.1.jar ./target
+
+    - name: Build Pitas-Scheduler with Maven
+      run: mvn -f pitas-scheduler/pom.xml --batch-mode --update-snapshots verify -DskipTests
+    - run: cp ./pitas-scheduler/target/pitas-scheduler-0.0.1.jar ./target
+
+    - name: Build Pitas-Worker-Adder with Maven
+      run: mvn -f worker-adder/pom.xml --batch-mode --update-snapshots verify -DskipTests
+    - run: cp ./worker-adder/target/worker-adder-0.0.1.jar ./target
+
+    - name: Build Pitas-Worker-CoAP with Maven
+      run: mvn -f worker-coap/pom.xml --batch-mode --update-snapshots verify -DskipTests
+    - run: cp ./worker-coap/target/worker-coap-0.0.1.jar ./target
+
+    - name: Build Pitas-Worker-cherrybot with Maven
+      run: mvn -f worker-cherrybot/pom.xml --batch-mode --update-snapshots verify -DskipTests
+    - run: cp ./worker-cherrybot/target/worker-cherrybot-0.0.1.jar ./target
+
+    - name: Build Pitas-Worker-Joker with Maven
+      run: mvn -f worker-joker/pom.xml --batch-mode --update-snapshots verify -DskipTests
+    - run: cp ./worker-joker/target/worker-joker-0.0.1.jar ./target
+
+      # For Exercise 7 and Exercise 8 uncomment this section
+    - name: Build Pitas-Auction-House with Maven
+      run: mvn -f pitas-auction-house/pom.xml --batch-mode --update-snapshots verify -DskipTests
+    - run: cp ./pitas-auction-house/target/pitas-auction-house-0.0.1.jar ./target
+    - run: cp ./pitas-auction-house/src/main/resources/application.properties ./target/auction-house.properties
+
+    - name: Build App with Maven
+      run: mvn -f app/pom.xml --batch-mode --update-snapshots verify
+    - run: cp ./app/target/app-0.0.1.jar ./target
+
+    - run: cp docker-compose.yml ./target
+    - name: Archive artifacts
+      uses: actions/upload-artifact@v4
+      with: 
+        name: app
+        path: ./target
+        
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [build, ]
+    steps:
+    - name: Download app artifacts
+      uses: actions/download-artifact@v4
+      with:
+        name: app
+        path: app/
+    
+    - name: Copy host via scp
+      uses: appleboy/scp-action@v0.1.7
+      with:
+        HOST: ${{ secrets.SSH_HOST }}
+        USERNAME: ${{ secrets.SSH_USER }}
+        PORT: 22
+        KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        source: "app/*"
+        target: "/home/${{ secrets.SSH_USER }}/"
+        strip_components: 1
+        rm: false
+        overwrite: true
+
+    - name: Executing remote command
+      uses: appleboy/ssh-action@v0.1.3
+      with:
+        host: ${{ secrets.SSH_HOST }}
+        USERNAME: ${{ secrets.SSH_USER }}
+        PORT: 22
+        KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        script: |
+          cd /home/${{ secrets.SSH_USER }}/
+          sudo touch acme.json
+          sudo chmod 0600 acme.json
+          sudo docker-compose down --remove-orphans
+          sudo echo "PUB_IP=${{ secrets.SSH_HOST }}" | sed -e 's/\./-/g' > .env
+          sudo docker-compose up -d

@@ -1,0 +1,209 @@
+services:
+  reverse-proxy:
+    image: traefik
+    command:
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --providers.docker=true
+      - --certificatesResolvers.le.acme.httpChallenge.entryPoint=web
+      - --certificatesresolvers.le.acme.email=scs-it@unisg.ch
+      - --certificatesresolvers.le.acme.storage=/acme.json
+      - --providers.docker.exposedByDefault=false
+      - --serversTransport.insecureSkipVerify=true
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /home/ubuntu/acme.json:/acme.json
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.http-catchall.rule=hostregexp(`{host:.+}`)"
+      - "traefik.http.routers.http-catchall.entrypoints=web"
+      - "traefik.http.routers.http-catchall.middlewares=redirect-to-https"
+      - "traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https"
+  
+  app:
+    image: openjdk:21
+    command: "java -jar /data/app-0.0.1.jar"
+    restart: unless-stopped
+    volumes:
+      - ./:/data/
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.app.rule=Host(`app.86-119-35-213.asse.scs.unisg.ch`)"
+      - "traefik.http.routers.app.service=app"
+      - "traefik.http.services.app.loadbalancer.server.port=8080"
+      - "traefik.http.routers.app.tls=true"
+      - "traefik.http.routers.app.entryPoints=web,websecure"
+      - "traefik.http.routers.app.tls.certresolver=le"
+
+  pitas-jobs:
+    image: openjdk:21
+    command: "java -jar /data/pitas-jobs-0.0.1.jar"
+    restart: unless-stopped
+    volumes:
+      - ./:/data/
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.pitas-jobs.rule=Host(`pitas-jobs.86-119-35-213.asse.scs.unisg.ch`)"
+      - "traefik.http.routers.pitas-jobs.service=pitas-jobs"
+      - "traefik.http.services.pitas-jobs.loadbalancer.server.port=8081"
+      - "traefik.http.routers.pitas-jobs.tls=true"
+      - "traefik.http.routers.pitas-jobs.entryPoints=web,websecure"
+      - "traefik.http.routers.pitas-jobs.tls.certresolver=le"
+
+  pitas-scheduler:
+    image: openjdk:21
+    command: "java -jar /data/pitas-scheduler-0.0.1.jar"
+    restart: unless-stopped
+    volumes:
+      - ./:/data/
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.pitas-scheduler.rule=Host(`pitas-scheduler.86-119-35-213.asse.scs.unisg.ch`)"
+      - "traefik.http.routers.pitas-scheduler.service=pitas-scheduler"
+      - "traefik.http.services.pitas-scheduler.loadbalancer.server.port=8088"
+      - "traefik.http.routers.pitas-scheduler.tls=true"
+      - "traefik.http.routers.pitas-scheduler.entryPoints=web,websecure"
+      - "traefik.http.routers.pitas-scheduler.tls.certresolver=le"
+
+  pitas-worker-pool:
+    image: openjdk:21
+    command: "java -jar /data/pitas-worker-pool-0.0.1.jar"
+    restart: unless-stopped
+    volumes:
+      - ./:/data/
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.pitas-worker-pool.rule=Host(`pitas-worker-pool.86-119-35-213.asse.scs.unisg.ch`)"
+      - "traefik.http.routers.pitas-worker-pool.service=pitas-worker-pool"
+      - "traefik.http.services.pitas-worker-pool.loadbalancer.server.port=8082"
+      - "traefik.http.routers.pitas-worker-pool.tls=true"
+      - "traefik.http.routers.pitas-worker-pool.entryPoints=web,websecure"
+      - "traefik.http.routers.pitas-worker-pool.tls.certresolver=le"
+
+
+
+  # For Exercise 7 and Exercise 8 uncomment this section
+  pitas-auction-house:
+     image: openjdk:21
+     command: "java -jar /data/pitas-auction-house-0.0.1.jar --spring.config.location=/data/auction-house.properties"
+     restart: unless-stopped
+     volumes:
+       - ./:/data/
+     labels:
+       - "traefik.enable=true"
+       - "traefik.http.routers.pitas-auction-house.rule=Host(`pitas-auction-house.86-119-35-213.asse.scs.unisg.ch`)"
+       - "traefik.http.routers.pitas-auction-house.service=pitas-auction-house"
+       - "traefik.http.services.pitas-auction-house.loadbalancer.server.port=8090"
+       - "traefik.http.routers.pitas-auction-house.tls=true"
+       - "traefik.http.routers.pitas-auction-house.entryPoints=web,websecure"
+       - "traefik.http.routers.pitas-auction-house.tls.certresolver=le"
+
+  worker-adder:
+    image: openjdk:21
+    command: "java -jar /data/worker-adder-0.0.1.jar"
+    restart: unless-stopped
+    volumes:
+      - ./:/data/
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.worker-adder.rule=Host(`worker-adder.86-119-35-213.asse.scs.unisg.ch`)"
+      - "traefik.http.routers.worker-adder.service=worker-adder"
+      - "traefik.http.services.worker-adder.loadbalancer.server.port=8084"
+      - "traefik.http.routers.worker-adder.tls=true"
+      - "traefik.http.routers.worker-adder.entryPoints=web,websecure"
+      - "traefik.http.routers.worker-adder.tls.certresolver=le"
+
+  worker-joker:
+    image: openjdk:21
+    command: "java -jar /data/worker-joker-0.0.1.jar"
+    restart: unless-stopped
+    volumes:
+      - ./:/data/
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.worker-joker.rule=Host(`worker-joker.86-119-35-213.asse.scs.unisg.ch`)"
+      - "traefik.http.routers.worker-joker.service=worker-joker"
+      - "traefik.http.services.worker-joker.loadbalancer.server.port=8083"
+      - "traefik.http.routers.worker-joker.tls=true"
+      - "traefik.http.routers.worker-joker.entryPoints=web,websecure"
+      - "traefik.http.routers.worker-joker.tls.certresolver=le"
+
+  worker-cherrybot:
+    image: openjdk:21
+    command: "java -jar /data/worker-cherrybot-0.0.1.jar"
+    restart: unless-stopped
+    volumes:
+      - ./:/data/
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.worker-cherrybot.rule=Host(`worker-cherrybot.86-119-35-213.asse.scs.unisg.ch`)"
+      - "traefik.http.routers.worker-cherrybot.service=worker-cherrybot"
+      - "traefik.http.services.worker-cherrybot.loadbalancer.server.port=8060"
+      - "traefik.http.routers.worker-cherrybot.tls=true"
+      - "traefik.http.routers.worker-cherrybot.entryPoints=web,websecure"
+      - "traefik.http.routers.worker-cherrybot.tls.certresolver=le"
+
+  worker-coap:
+    image: openjdk:21
+    command: "java -jar /data/worker-coap-0.0.1.jar"
+    restart: unless-stopped
+    volumes:
+      - ./:/data/
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.worker-coap.rule=Host(`worker-coap.86-119-35-213.asse.scs.unisg.ch`)"
+      - "traefik.http.routers.worker-coap.service=worker-coap"
+      - "traefik.http.services.worker-coap.loadbalancer.server.port=8070"
+      - "traefik.http.routers.worker-coap.tls=true"
+      - "traefik.http.routers.worker-coap.entryPoints=web,websecure"
+      - "traefik.http.routers.worker-coap.tls.certresolver=le"
+
+  mongodb:
+    image: mongo
+    container_name: mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: 8nP7s0a    # Can not be changed again later on
+    volumes:
+      - database:/data/db
+
+  dockerui:
+    image: amir20/dozzle:latest
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.http.routers.dockerui.rule=Host(`docker-ui.86-119-35-213.asse.scs.unisg.ch`)'
+      - 'traefik.http.routers.dockerui.service=dockerui'
+      - 'traefik.http.services.dockerui.loadbalancer.server.port=8080'
+      - 'traefik.http.routers.dockerui.tls=true'
+      - 'traefik.http.routers.dockerui.entryPoints=web,websecure'
+      - 'traefik.http.routers.dockerui.tls.certresolver=le'
+
+  dbadmin:
+    image: mongo-express
+    container_name: dbadmin
+    restart: unless-stopped
+    environment:
+      ME_CONFIG_BASICAUTH_USERNAME: student    # Access to web interface: username
+      ME_CONFIG_BASICAUTH_PASSWORD: studious   # Access to web interface: password
+      ME_CONFIG_MONGODB_ADMINUSERNAME: root
+      ME_CONFIG_MONGODB_ADMINPASSWORD: 8nP7s0a  # must correspond to the db
+      ME_CONFIG_MONGODB_PORT: 27017 # Default 27017
+      ME_CONFIG_MONGODB_SERVER: mongodb
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.dbadmin.rule=Host(`dbadmin.86-119-35-213.asse.scs.unisg.ch`)"
+      - "traefik.http.routers.dbadmin.service=dbadmin"
+      - "traefik.http.services.dbadmin.loadbalancer.server.port=8081"
+      - "traefik.http.routers.dbadmin.tls=true"
+      - "traefik.http.routers.dbadmin.entryPoints=web,websecure"
+      - "traefik.http.routers.dbadmin.tls.certresolver=le"
+
+volumes:
+  database:

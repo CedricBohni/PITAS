@@ -1,0 +1,5 @@
+{
+    "jobUri" : "http://example.org",
+    "jobType" : "jobType1",
+    "deadline" : 2
+}

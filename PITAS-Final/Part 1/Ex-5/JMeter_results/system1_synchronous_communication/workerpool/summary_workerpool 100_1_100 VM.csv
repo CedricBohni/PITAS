@@ -1,0 +1,3 @@
+Label,Anz. der Proben,Durchschnitt,Min,Max,Std. Dev.,% Fehler,Durchsatz,KB/sek,Sent KB/sec,Durchschnittliche Bytes
+HTTP Request,10000,803,30,8333,"550,70","0,000%","119,84660","22,71","39,32","194,0"
+Gesamt,10000,803,30,8333,"550,70","0,000%","119,84660","22,71","39,32","194,0"

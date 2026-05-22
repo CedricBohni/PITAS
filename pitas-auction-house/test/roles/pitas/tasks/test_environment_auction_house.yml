@@ -1,0 +1,15 @@
+---
+
+- name: Create and start services
+  community.docker.docker_compose_v2:
+    project_src: .
+    files: docker-compose.yml
+    state: present
+    recreate: "{{ pitas_environment_recreate }}"
+  register: output
+
+- name: Wait until host reachable
+  ansible.builtin.wait_for:
+    host: "{{ pitas_auction_house_hostname }}"
+    port: "{{ pitas_auction_house_port }}"
+    state: present

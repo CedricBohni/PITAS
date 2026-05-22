@@ -1,0 +1,13 @@
+FROM maven AS build
+
+COPY . /app
+
+RUN mvn -f app/pom.xml --batch-mode --update-snapshots verify -DskipTests
+
+FROM openjdk:21
+
+COPY --from=build /app/target/pitas-jobs-0.0.1.jar ./pitas-jobs-0.0.1.jar
+
+COPY --from=build /app/src/main/resources/application-local.properties ./application-local.properties
+
+CMD java -jar pitas-jobs-0.0.1.jar --spring.config.location=application-local.properties

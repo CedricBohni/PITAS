@@ -1,0 +1,8 @@
+---
+# environment
+## see https://docs.ansible.com/ansible/latest/collections/community/docker/docker_compose_module.html#parameter-recreate
+pitas_environment_recreate: always
+
+# default http port
+pitas_auction_house_port: 80
+pitas_auction_house_hostname: pitas-auction-house
