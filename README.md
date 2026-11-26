@@ -1,6 +1,8 @@
 # PITAS
 
-PITAS is a microservice-based application developed as part of a university project. It brings together distributed systems concepts, asynchronous processing, scheduling, worker orchestration, and ADR-based documentation to provide a modular platform for coordinating jobs across a distributed environment.
+PITAS is a microservice-based application developed as a group project for the ASSE course at the University of St. Gallen. It brings together distributed systems concepts, asynchronous processing, scheduling, worker orchestration, and ADR-based documentation to provide a modular platform for coordinating jobs across a distributed environment.
+
+> **Status:** This repository is an archive of a finished course project. It is kept for reference and is **not runnable as-is**. See [Running the Project](#running-the-project) for details.
 ## Team
 
 **Group 2 - 1**
@@ -65,6 +67,8 @@ The `PITAS-Final` directory contains written submissions, ADRs, and exercise mat
   - [Ex-10 & 11](PITAS-Final/Part%202/Ex-10%20&%2011)
   - [Changelog](PITAS-Final/Part%202/Changelog.md)
   - [Group Reflection](PITAS-Final/Part%202/Group%20Reflection.md)
+- [Exercise Descriptions.md](Exercise%20Descriptions.md) — the original exercise and auction house specifications
+- [Project information.md](Project%20information.md) — course notes on adding services, local runs, and VM deployment
 
 ### Microservices
 
@@ -89,20 +93,24 @@ The repository also contains standalone worker implementations for specific task
 ### Additional Components
 
 - [app](app) — a simple Spring Boot web service based on the official Spring tutorial
-- [docker-compose.yml](docker-compose.yml) — deployment setup for all services
-- [docker-compose-local.yml](docker-compose-local.yml) — local deployment setup
-- [.github/workflows/build-and-deploy.yml](.github/workflows/build-and-deploy.yml) — CI/CD workflow for build and deployment
+- [docker-compose.yml](docker-compose.yml) — deployment setup for the course VM (Traefik reverse proxy)
+- [docker-compose-local.yml](docker-compose-local.yml) — local setup for all services plus MongoDB
+- [docker-compose-local-mongo.yml](docker-compose-local-mongo.yml) — MongoDB and mongo-express only, for running services from the IDE
+- [.github/workflows/build-and-deploy.yml](.github/workflows/build-and-deploy.yml) — CI/CD workflow that built the services and deployed them to the course VM
 
 ## Technologies
 
 The project uses a combination of technologies and concepts commonly found in distributed backend systems, including:
 
-- Java
+- Java 21
 - Spring Boot
 - Maven
+- MongoDB
+- MQTT (Eclipse Paho) and WebSub for inter-group auction communication
+- CoAP (Eclipse Californium) and W3C Thing Descriptions for the IoT workers
 - Docker and Docker Compose
 - GitHub Actions
-- Microservice architecture
+- Microservice and hexagonal architecture
 - Event-driven and asynchronous processing
 - JMeter for performance analysis
 
@@ -110,14 +118,21 @@ The project uses a combination of technologies and concepts commonly found in di
 
 PITAS was developed both as a functional software system and as a learning project in software architecture and distributed systems. Beyond implementation, the repository emphasizes architectural reasoning, design trade-offs, and structured documentation through ADRs and changelogs.
 
-## Getting Started
+## Exploring the Project
 
-To explore the project:
+1. Read the ADRs to understand the architectural decisions behind the implementation.
+2. Review the top-level microservices and worker modules.
+3. Check the service-specific README files for the HTTP APIs and usage details.
+4. Look at the Part 2 changelog and group reflection for how the design evolved.
 
-1. Review the top-level microservices and worker modules.
-2. Check the service-specific README files for setup and usage details.
-3. Use the Docker Compose files to run the system locally.
-4. Read the ADRs to understand the architectural decisions behind the implementation.
+## Running the Project
+
+The project cannot be started from this repository without extra work:
+
+- **Configuration files are not included.** The Spring `application*.properties` files are excluded by `.gitignore` and were not carried over when the project moved to this repository. The services and their Dockerfiles depend on them, so builds and startup fail without them.
+- **The course infrastructure no longer exists.** The deployment targeted a course VM, and the auction house relied on a shared MQTT broker and WebSub hubs run by the course. The cherrybot and CoAP workers talked to a physical robot arm and sensors on the university network.
+
+To run it again, you would need to write a new properties file for each service (ports, service base URIs, MongoDB connection, MQTT and WebSub endpoints) and provide replacements for the external services. You would also need to swap the deprecated `openjdk:21` base image in the Dockerfiles for an available one such as `eclipse-temurin:21-jre`.
 
 ## Notes
 
